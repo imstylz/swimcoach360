@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1b2b">
+<title>SwimCoach 360</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">SwimCoach <b>360</b></div>
+  <button id="syncBadge" class="sync" type="button" title="Synchroniser">…</button>
+</header>
+
+<main>
+  <!-- ===== SAISIE (mode compétition) ===== -->
+  <section id="view-saisie" class="view active">
+    <button id="meetBar" class="meetbar" type="button"></button>
+
+    <div id="meetEditor" class="card hidden">
+      <label>Compétition<input id="meetName" type="text" placeholder="ex. Championnat régional" autocomplete="off"></label>
+      <div class="row2">
+        <label>Date<input id="meetDate" type="date"></label>
+        <div><span class="lbl">Bassin</span>
+          <div class="seg" id="poolSeg"><button type="button" data-v="25">25 m</button><button type="button" data-v="50">50 m</button></div>
+        </div>
+      </div>
+      <button id="meetOk" class="btn primary" type="button">OK</button>
+    </div>
+
+    <h2>1. Nageur</h2>
+    <div class="chips" id="groupChips"></div>
+    <input id="swSearch" class="search" type="search" placeholder="Rechercher (ID ou nom)">
+    <div id="swGrid" class="grid"></div>
+    <div id="swInfo" class="card info hidden"></div>
+
+    <h2>2. Épreuve</h2>
+    <div class="seg wrap" id="strokeSeg"></div>
+    <div class="seg wrap" id="distSeg"></div>
+
+    <h2>3. Temps officiel</h2>
+    <input id="timeInput" class="bigtime" type="text" inputmode="decimal" placeholder="ex. 10532 = 1:05.32" autocomplete="off">
+    <div id="timePreview" class="hint"></div>
+
+    <details id="splitsBox">
+      <summary>Passages (facultatif)</summary>
+      <p class="hint">Temps cumulatifs à chaque 50 m. Le dernier passage = temps officiel.</p>
+      <div id="splitInputs" class="splits"></div>
+      <div id="splitTable"></div>
+    </details>
+
+    <h2>4. Évaluation rapide</h2>
+    <div id="evalRows"></div>
+
+    <h2>5. Priorité technique</h2>
+    <div class="chips" id="prioChips"></div>
+
+    <h2>6. Observations</h2>
+    <div class="notes">
+      <textarea id="notes" rows="4" placeholder="Dicte ou écris tes observations"></textarea>
+      <button id="micBtn" class="mic" type="button" aria-label="Dicter">🎤</button>
+    </div>
+    <div id="micStatus" class="hint"></div>
+
+    <label class="lbl">Lien vidéo (Google Drive)
+      <input id="videoUrl" type="url" placeholder="https://drive.google.com/…" autocomplete="off">
+    </label>
+
+    <button id="saveBtn" class="btn primary huge" type="button">Enregistrer la course</button>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- ===== NAGEURS ===== -->
+  <section id="view-nageurs" class="view">
+    <div id="swList"></div>
+    <details class="card" id="addSwBox">
+      <summary>➕ Ajouter un nageur</summary>
+      <p class="hint">Protection des mineurs : utilise un identifiant (ex. N012) et un prénom + initiale, ou seulement des initiales.</p>
+      <label>Identifiant<input id="newId" type="text" autocomplete="off" style="text-transform:uppercase"></label>
+      <label>Nom ou initiales<input id="newName" type="text" autocomplete="off"></label>
+      <label>Groupe<input id="newGroup" type="text" list="groupList" autocomplete="off"></label>
+      <datalist id="groupList"></datalist>
+      <button id="addSwBtn" class="btn primary" type="button">Ajouter</button>
+    </details>
+  </section>
+
+  <!-- ===== FICHE NAGEUR ===== -->
+  <section id="view-fiche" class="view">
+    <button class="btn ghost" type="button" data-go="nageurs">← Nageurs</button>
+    <div id="ficheBody"></div>
+  </section>
+
+  <!-- ===== HISTORIQUE ===== -->
+  <section id="view-historique" class="view">
+    <div class="row2">
+      <select id="hSwimmer"></select>
+      <select id="hMeet"></select>
+    </div>
+    <div id="hList"></div>
+  </section>
+
+  <!-- ===== TABLEAU DE BORD ===== -->
+  <section id="view-tableau" class="view">
+    <div id="dash"></div>
+    <div class="card">
+      <h3>Assistant IA (anonymisé)</h3>
+      <p class="hint">Prépare un texte avec les données réellement enregistrées, sans nom (identifiants seulement). Colle-le ensuite dans Gemini, ChatGPT ou Copilot.</p>
+      <label>Portée<select id="aiScope"></select></label>
+      <label>Question<select id="aiQuestion">
+        <option value="recurrent">Identifier les problèmes récurrents (5 dernières courses)</option>
+        <option value="group">Problèmes techniques les plus fréquents du groupe</option>
+        <option value="drills">Proposer 3 exercices pour la priorité principale</option>
+        <option value="meet">Bilan de la dernière compétition</option>
+      </select></label>
+      <button id="aiBuild" class="btn primary" type="button">Générer le texte</button>
+      <textarea id="aiOut" rows="10" readonly></textarea>
+      <button id="aiCopy" class="btn" type="button">Copier</button>
+    </div>
+  </section>
+
+  <!-- ===== RÉGLAGES ===== -->
+  <section id="view-reglages" class="view">
+    <div class="card">
+      <h3>Connexion au Google Sheets</h3>
+      <label>Adresse du script (se termine par /exec)<input id="cfgUrl" type="url" autocomplete="off"></label>
+      <label>Code d'équipe<input id="cfgKey" type="password" autocomplete="off"></label>
+      <label>Ton nom (entraîneur)<input id="cfgCoach" type="text" autocomplete="off"></label>
+      <button id="cfgSave" class="btn primary" type="button">Enregistrer et tester</button>
+      <div id="cfgStatus" class="hint"></div>
+    </div>
+    <div class="card">
+      <h3>Synchronisation</h3>
+      <div id="queueInfo" class="hint"></div>
+      <button id="syncNow" class="btn" type="button">Synchroniser maintenant</button>
+    </div>
+    <div class="card">
+      <h3>Affichage</h3>
+      <div class="seg" id="themeSeg"><button type="button" data-v="dark">Sombre</button><button type="button" data-v="light">Clair</button></div>
+    </div>
+    <div class="card">
+      <h3>Sauvegardes</h3>
+      <button id="expJson" class="btn" type="button">Exporter tout (JSON)</button>
+      <button id="expCsv" class="btn" type="button">Exporter les courses (CSV)</button>
+      <label class="btn">Importer une sauvegarde JSON<input id="impJson" type="file" accept="application/json,.json" hidden></label>
+      <button id="wipe" class="btn danger" type="button">Effacer les données de cet appareil</button>
+      <p class="hint">Effacer ne touche pas au Google Sheets. Les courses non synchronisées seraient perdues.</p>
+    </div>
+    <p class="hint center">SwimCoach 360 · version 1.0</p>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button type="button" data-go="saisie" class="on"><span>⏱️</span>Course</button>
+  <button type="button" data-go="nageurs"><span>🏊</span>Nageurs</button>
+  <button type="button" data-go="historique"><span>📋</span>Historique</button>
+  <button type="button" data-go="tableau"><span>📊</span>Bilan</button>
+  <button type="button" data-go="reglages"><span>⚙️</span>Réglages</button>
+</nav>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
